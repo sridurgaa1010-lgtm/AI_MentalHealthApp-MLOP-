@@ -1,0 +1,71 @@
+name: MLOps CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: ai_backend
+
+jobs:
+  test:
+    name: Lint, data validation & unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: ai_backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Lint (ruff)
+        run: ruff check .
+      - name: Validate training data
+        run: python -m mlops.data_validation
+      - name: Unit tests
+        run: pytest -q
+
+  train:
+    name: Train, evaluate & quality-gate the model
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: ai_backend/requirements*.txt
+      - run: pip install -r requirements-mlops.txt
+      - name: Run ML pipeline (fails if quality gate rejects the model)
+        run: python -m mlops.pipeline --strict --no-feedback
+      - name: Publish pipeline reports & model registry
+        uses: actions/upload-artifact@v4
+        with:
+          name: ml-pipeline-output
+          path: |
+            ai_backend/reports/
+            ai_backend/models/registry/
+            ai_backend/mlflow.db
+
+  docker:
+    name: Build container images
+    needs: train
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -t supportify-api -f Dockerfile .
+      - name: Build training image
+        run: docker build -t supportify-trainer -f Dockerfile.train .
+      - name: Smoke-test the API container
+        run: |
+          docker run -d --name api -p 8001:8001 supportify-api
+          for i in $(seq 1 20); do curl -sf localhost:8001/health && break || sleep 2; done
+          curl -sf localhost:8001/ready
+          curl -sf -X POST localhost:8001/predict-emotion -H 'Content-Type: application/json' \
+               -d '{"message":"I am very worried about my exam"}'

@@ -1,0 +1,6 @@
+# ---- training / experiment tracking (adds to requirements.txt) ----
+-r requirements.txt
+pandas>=2.1
+matplotlib>=3.8
+mlflow>=3.0
+dvc>=3.50

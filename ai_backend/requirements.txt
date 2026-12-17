@@ -1,7 +1,9 @@
-
 fastapi
 uvicorn
 pydantic
 langdetect
-scikit-learn
+scikit-learn==1.9.1
 joblib
+pandas
+python-dotenv
+google-genai

@@ -1,0 +1,72 @@
+# =====================================================================
+# params.yaml  -  single source of truth for every ML hyper-parameter
+# and pipeline setting (MLOps: configuration management / reproducibility)
+# Change a value here -> re-run `python -m mlops.pipeline` -> a new,
+# tracked experiment run is created automatically.
+# =====================================================================
+
+data:
+  paths:
+    - data/emotion_samples.csv
+    - data/multilingual_emotion_samples.csv
+    - data/emotion_samples_v2.csv               # expanded dataset (v2)
+  feedback_path: data/feedback/feedback.csv   # human-corrected labels from the app
+  include_feedback: true
+  labels: [Angry, Anxious, Happy, Neutral, Sad, Stressed]
+  min_rows: 50
+  min_samples_per_class: 8
+  max_imbalance_ratio: 3.0       # largest class / smallest class
+  min_text_len: 2
+  max_text_len: 500
+
+split:
+  test_size: 0.2
+  random_state: 42
+
+model:
+  tfidf:
+    analyzer: char
+    ngram_range: [2, 5]
+    max_features: 10000
+  classifier:
+    C: 1.0
+    max_iter: 1000
+
+tuning:
+  enabled: true
+  cv_folds: 5
+  scoring: f1_macro
+  param_grid:
+    tfidf__ngram_range: [[1, 3], [2, 5]]
+    classifier__C: [1.0, 10.0, 30.0, 100.0]
+
+# Quality gate: a candidate model is NOT allowed into production unless it
+# passes these thresholds AND is not worse than the current champion.
+quality_gate:
+  min_accuracy: 0.55   # raise this as the dataset grows
+  min_macro_f1: 0.55
+  max_regression_vs_champion: 0.02
+
+mlflow:
+  tracking_uri: sqlite:///mlflow.db
+  experiment_name: supportify-emotion-classifier
+  registered_model_name: supportify-emotion-model
+
+reports_dir: reports
+
+registry:
+  root: models/registry
+  legacy_export_path: models/emotion_model.pkl   # keeps old code working
+
+serving:
+  confidence_threshold: 0.45     # below this the keyword fallback is used
+
+monitoring:
+  prediction_log: logs/predictions.jsonl
+  log_raw_text: false            # privacy: mental-health text is NOT stored by default
+  window: 200
+  min_samples_for_drift: 30
+  psi_warning: 0.10
+  psi_drift: 0.25
+  low_confidence_rate_alert: 0.40
+  retrain_min_feedback: 20

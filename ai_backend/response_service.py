@@ -9,23 +9,27 @@ load_dotenv()
 
 API_KEY = os.getenv("GEMINI_API_KEY")
 
-if not API_KEY:
-    raise ValueError(
-        "GEMINI_API_KEY not found. Please check your .env file."
-    )
+client = None
 
-# Initialize Gemini client
-client = genai.Client(
-    api_key=API_KEY,
-    http_options=types.HttpOptions(
-        timeout=20000,
-        retry_options=types.HttpRetryOptions(
-            attempts=2,
-            initial_delay=1,
-            max_delay=2
+
+def get_client():
+    """Create the client on first use, so the server and tests start without a key."""
+    global client
+    if client is None:
+        if not API_KEY:
+            raise ValueError("GEMINI_API_KEY not found. Please check your .env file.")
+        client = genai.Client(
+            api_key=API_KEY,
+            http_options=types.HttpOptions(
+                timeout=20000,
+                retry_options=types.HttpRetryOptions(
+                    attempts=2,
+                    initial_delay=1,
+                    max_delay=2
+                )
+            )
         )
-    )
-)
+    return client
 
 # Primary model and fallback model
 MODEL_NAMES = [
@@ -163,7 +167,7 @@ Always respond in {language}.
         try:
             print(f"Trying Gemini model: {model_name}")
 
-            response = client.models.generate_content(
+            response = get_client().models.generate_content(
                 model=model_name,
                 contents=prompt,
                 config=types.GenerateContentConfig(
@@ -195,7 +199,14 @@ Always respond in {language}.
                 f"Gemini model {model_name} failed: {error}"
             )
 
-    # Both models failed
-    raise RuntimeError(
-        "Unable to generate a response using Gemini."
-    ) from last_error
+    # Gemini is unavailable: still give a safe reply instead of a server error.
+    print(f"Using fallback reply: {last_error}")
+    return {
+        "reply": (
+            "I can't reply properly right now. If you feel unsafe or might hurt "
+            "yourself, please tell someone you trust now, call Tele-MANAS on 14416 "
+            "(India, free), or call emergency services on 112."
+        ),
+        "response_language": "English",
+        "response_style": "Fallback"
+    }

@@ -1,0 +1,68 @@
+# Full MLOps stack:   docker compose up --build
+#   API         http://localhost:8001/docs
+#   MLflow UI   http://localhost:5000
+#   Prometheus  http://localhost:9090
+#   Grafana     http://localhost:3000   (admin / admin)
+#
+# Train / retrain inside Docker (logs to the MLflow server, updates the registry):
+#   docker compose run --rm trainer
+#   docker compose run --rm trainer python -m mlops.retrain --force --api-url http://api:8001
+services:
+  api:
+    build: ./ai_backend
+    ports: ["8001:8001"]
+    env_file:
+      - path: ./ai_backend/.env
+        required: false
+    environment:
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-change-me}
+    volumes:
+      - ./ai_backend/models:/app/models
+      - ./ai_backend/logs:/app/logs
+      - ./ai_backend/data/feedback:/app/data/feedback
+    restart: unless-stopped
+
+  trainer:
+    build:
+      context: ./ai_backend
+      dockerfile: Dockerfile.train
+    profiles: ["train"]
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-change-me}
+    volumes:
+      - ./ai_backend/models:/app/models
+      - ./ai_backend/logs:/app/logs
+      - ./ai_backend/data:/app/data
+      - ./ai_backend/reports:/app/reports
+    depends_on: [mlflow]
+
+  mlflow:
+    image: python:3.11-slim
+    command: >
+      sh -c "pip install --no-cache-dir mlflow &&
+             mlflow server --host 0.0.0.0 --port 5000
+             --backend-store-uri sqlite:////mlflow/mlflow.db
+             --artifacts-destination /mlflow/artifacts --serve-artifacts"
+    ports: ["5000:5000"]
+    volumes: ["mlflow-data:/mlflow"]
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports: ["9090:9090"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on: [api]
+
+  grafana:
+    image: grafana/grafana:latest
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
+
+volumes:
+  mlflow-data:

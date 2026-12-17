@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "stage": "Rejected",
+  "created_at": "2026-12-17T10:12:43+00:00",
+  "metrics": {
+    "accuracy": 0.2,
+    "macro_f1": 0.18308080808080807,
+    "weighted_f1": 0.2106060606060606,
+    "baseline_keyword_accuracy": 0.4,
+    "improvement_over_baseline": -0.2,
+    "cv_macro_f1": 0.3073015873015873
+  },
+  "params": {
+    "tfidf": {
+      "analyzer": "char",
+      "ngram_range": [
+        2,
+        5
+      ],
+      "max_features": 10000
+    },
+    "classifier": {
+      "C": 1.0,
+      "max_iter": 1000
+    },
+    "tuned": {
+      "classifier__C": "30.0",
+      "tfidf__ngram_range": "(2, 5)"
+    }
+  },
+  "data_version_hash": "a7b4e6673107e5005e8d9faf50f9ae04d006df2a62bfa954eefd8775b898b8fc",
+  "git_commit": "97d416e",
+  "mlflow_run_id": "68f0b4ae0dad4f9faeb22c5daa775a8e",
+  "sklearn_version": "1.9.1",
+  "baseline_stats": {
+    "class_distribution": {
+      "Anxious": 0.1875,
+      "Happy": 0.17708333333333334,
+      "Stressed": 0.16666666666666666,
+      "Angry": 0.15625,
+      "Sad": 0.15625,
+      "Neutral": 0.15625
+    },
+    "mean_confidence": 0.4365078144497515,
+    "confidence_histogram": [
+      0.0,
+      0.0,
+      0.2,
+      0.35,
+      0.05,
+      0.25,
+      0.1,
+      0.05,
+      0.0,
+      0.0
+    ],
+    "mean_text_length": 29.291666666666668
+  },
+  "quality_gate": {
+    "passed": false,
+    "checks": {
+      "accuracy >= min": false,
+      "macro_f1 >= min": false
+    },
+    "thresholds": {
+      "min_accuracy": 0.55,
+      "min_macro_f1": 0.55,
+      "max_regression_vs_champion": 0.02
+    },
+    "champion_version": null
+  },
+  "artifact": "v1/model.joblib"
+}

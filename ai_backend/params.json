@@ -1,0 +1,1 @@
+{"ngram_min": 2, "ngram_max": 5, "max_features": 10000, "C": 1.0, "folds": 5, "seed": 42, "tolerance": 0.02}

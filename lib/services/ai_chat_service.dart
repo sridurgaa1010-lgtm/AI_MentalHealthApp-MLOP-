@@ -14,7 +14,6 @@ class AiChatService {
 
     try {
       print('MINDMATE: Sending request to $url');
-      print('MINDMATE: Message: $message');
       print('MINDMATE: Language: $language');
 
       final response = await http
@@ -33,7 +32,6 @@ class AiChatService {
           .timeout(const Duration(seconds: 90));
 
       print('MINDMATE: Status code: ${response.statusCode}');
-      print('MINDMATE: Response: ${response.body}');
 
       if (response.statusCode == 200) {
         return jsonDecode(response.body) as Map<String, dynamic>;

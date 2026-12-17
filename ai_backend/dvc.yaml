@@ -1,0 +1,39 @@
+# DVC pipeline  (data + model versioning, reproducible stages)
+#   pip install dvc && dvc init --subdir      (once, inside ai_backend/)
+#   dvc repro          re-runs only the stages whose data/code/params changed
+#   dvc dag            shows the pipeline graph
+#   dvc metrics show   /  dvc params diff     compare experiments
+stages:
+  validate_data:
+    cmd: python -m mlops.data_validation
+    deps:
+      - data/emotion_samples.csv
+      - data/multilingual_emotion_samples.csv
+      - data/emotion_samples_v2.csv
+      - mlops/data_validation.py
+    params:
+      - data
+    outs:
+      - reports/data_validation.json:
+          cache: false
+
+  train_evaluate_register:
+    cmd: python -m mlops.train
+    deps:
+      - data/emotion_samples.csv
+      - data/multilingual_emotion_samples.csv
+      - data/emotion_samples_v2.csv
+      - mlops/train.py
+      - mlops/registry.py
+      - reports/data_validation.json
+    params:
+      - split
+      - model
+      - tuning
+      - quality_gate
+    metrics:
+      - reports/metrics.json:
+          cache: false
+    plots:
+      - reports/confusion_matrix.png:
+          cache: false

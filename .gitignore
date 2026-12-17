@@ -54,3 +54,6 @@ ai_backend/__pycache__/
 .env
 
 ai_backend/.env
+
+# MLOps runtime logs
+ai_backend/logs/

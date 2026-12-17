@@ -1,0 +1,5 @@
+# ---- tests & linting (adds to requirements-mlops.txt) ----
+-r requirements-mlops.txt
+pytest>=8.0
+httpx>=0.27
+ruff>=0.5

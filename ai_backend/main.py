@@ -1,4 +1,6 @@
 
+import time
+
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
@@ -7,6 +9,7 @@ from emotion_service import detect_emotion
 from ml_emotion_service import predict_emotion
 from intent_service import detect_intent
 from response_service import generate_reply
+from monitoring import log_prediction, summary
 
 
 app = FastAPI(
@@ -63,7 +66,21 @@ def detect_student_emotion(data: StudentMessage):
 
 @app.post("/predict-emotion")
 def predict_student_emotion(data: StudentMessage):
-    return predict_emotion(data.message)
+    start = time.perf_counter()
+    result = predict_emotion(data.message)
+    log_prediction("ml_model", result["emotion"], (time.perf_counter() - start) * 1000,
+                   model_score=result["model_score"])
+    return result
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.get("/metrics")
+def metrics():
+    return summary()
 
 
 @app.post("/detect-intent")
@@ -73,6 +90,7 @@ def detect_student_intent(data: StudentMessage):
 
 @app.post("/chat")
 def chat(data: StudentMessage):
+    start = time.perf_counter()
 
     # Detect the language actually used in the message.
     detected_language = detect_language(data.message)
@@ -117,6 +135,10 @@ def chat(data: StudentMessage):
         intent_result,
         history
     )
+
+    log_prediction("chat", emotion_result["emotion"], (time.perf_counter() - start) * 1000,
+                   intent=intent_result["intent"], language=response_language,
+                   fallback=response_result["response_style"] == "Fallback")
 
     return {
         "student_message": data.message,
